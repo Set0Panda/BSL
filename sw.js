@@ -3,7 +3,7 @@
 // version on the first open after an update; the saved copy is only used offline or on a very
 // slow connection. Sign videos come from another site (signbsl.com), so they are never cached here.
 // Bump VERSION whenever you want installed copies to drop the old cache.
-const VERSION = 'learn-bsl-v1';
+const VERSION = 'learn-bsl-v2';
 const ASSETS = [
   './',
   './index.html',
