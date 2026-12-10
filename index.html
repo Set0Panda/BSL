@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BSL in 7 Days</title>
+<title>Learn BSL</title>
 <style>
 :root{--bg:#14172b;--card:#1f2440;--card2:#2a3158;--ink:#f4f5ff;--mute:#a7acd1;--acc:#ffcc3d;--good:#3ddc97;--bad:#ff6b6b;--blue:#5b8cff}
 *{box-sizing:border-box}
@@ -103,7 +103,6 @@ let store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set
 let S=JSON.parse(store.get(KEY)||"null")||{start:Date.now(),xp:0,streak:0,last:"",done:{},miss:{}};
 const save=()=>store.set(KEY,JSON.stringify(S));
 const today=()=>new Date().toDateString();
-const unlockedDay=()=>S.cheat?7:Math.min(7,Math.floor((new Date().setHours(0,0,0,0)-new Date(S.start).setHours(0,0,0,0))/864e5)+1);
 function bump(xp){
   S.xp+=xp;
   if(S.last!==today()){
@@ -120,32 +119,29 @@ const stop=()=>{if(window._cam){window._cam.getTracks().forEach(t=>t.stop());win
 // ---------- HOME ----------
 function home(){
   stop();
-  const u=unlockedDay(),nDone=Object.keys(S.done).length;
+  const nDone=DAYS.filter((_,i)=>S.done[i+1]).length;
   app.innerHTML=`
-  <div class="top"><h1>🤟 BSL in 7 Days</h1><div><span class="pill">🔥 ${S.streak}</span> <span class="pill">⭐ ${S.xp} XP</span></div></div>
-  <p class="note">One new theme per day. Learn it, quiz it, match it, then pass the quiz (80%+) to finish the day. Day 7 is the final challenge.</p>
-  <div class="bar"><i style="width:${nDone/7*100}%"></i></div>
-  <div class="grid">${DAYS.map((d,i)=>{const n=i+1,lock=n>u;
-    return `<div class="day ${lock?'locked':''} ${S.done[n]?'done':''}" data-d="${n}">
-    <div style="font-size:1.8rem">${lock?'🔒':S.done[n]?'✅':d.e}</div><b>Day ${n}</b><small>${i==6?'Final challenge':d.t}</small>
-    ${lock?`<small>Unlocks day ${n}</small>`:''}</div>`}).join("")}
-  <div class="day ${u<7?'locked':''} ${S.done[7]?'done':''}" data-d="7"><div style="font-size:1.8rem">${u<7?'🔒':S.done[7]?'✅':'🏆'}</div><b>Day 7</b><small>Final challenge</small>${u<7?'<small>Unlocks day 7</small>':''}</div></div>
-  <div class="row"><button class="go" id="rev">🔁 Daily review</button></div>
-  <p class="note">Signs are described in words and linked to a real video. Always check the video, because BSL varies by region and descriptions can't replace seeing the sign.</p>
-  <button class="link" id="cheat">Unlock all days</button> <button class="link" id="reset">Reset progress</button>`;
-  app.querySelectorAll(".day:not(.locked)").forEach(el=>el.onclick=()=>dayMenu(+el.dataset.d));
+  <div class="top"><h1>🤟 Learn BSL</h1><div><span class="pill">🔥 ${S.streak}</span> <span class="pill">⭐ ${S.xp} XP</span></div></div>
+  <p class="note">Pick any topic, in any order. Learn the signs, match them, then pass the quiz (80%+) to complete it. ${nDone} / ${DAYS.length} topics done.</p>
+  <div class="bar"><i style="width:${nDone/DAYS.length*100}%"></i></div>
+  <div class="grid">${DAYS.map((d,i)=>{const n=i+1;
+    return `<div class="day ${S.done[n]?'done':''}" data-d="${n}">
+    <div style="font-size:1.8rem">${S.done[n]?'✅':d.e}</div><b>${d.t}</b><small>${d.signs.length} signs${S.done[n]?' · best '+S.done[n]+'%':''}</small></div>`}).join("")}</div>
+  <div class="row"><button class="go" id="rev">🔁 Review (focus on your misses)</button><button id="all">🎲 Quiz me on everything</button></div>
+  <p class="note">Signs are described in words and linked to a real video. Always check the video, because BSL varies by region and descriptions can't replace seeing the sign. For real fluency, find a local BSL class or Deaf tutor.</p>
+  <button class="link" id="reset">Reset progress</button>`;
+  app.querySelectorAll(".day").forEach(el=>el.onclick=()=>dayMenu(+el.dataset.d));
   $("#rev").onclick=review;
-  $("#cheat").onclick=()=>{S.cheat=true;save();home()};
+  $("#all").onclick=()=>quiz(ALL,{count:15});
   $("#reset").onclick=()=>{if(confirm("Reset everything?")){store.del(KEY);location.reload()}};
 }
 
 // ---------- DAY MENU ----------
 function dayMenu(n){
   stop();
-  if(n===7)return final();
   const d=DAYS[n-1];
   app.innerHTML=`<button class="alt" id="b">← Back</button>
-  <h2>${d.e} Day ${n}: ${d.t}</h2>
+  <h2>${d.e} ${d.t}</h2>
   <p class="note">${d.signs.length} signs. ${S.done[n]?'Best quiz: '+S.done[n]+'%':'Not finished yet.'}</p>
   <div class="row" style="flex-direction:column">
    <button id="l">📖 1. Learn the signs</button>
@@ -159,7 +155,7 @@ function dayMenu(n){
 function learn(n,i){
   stop();
   const d=DAYS[n-1],s=d.signs[i];
-  app.innerHTML=`<button class="alt" id="b">← Day ${n}</button> <span class="note">${i+1} / ${d.signs.length}</span>
+  app.innerHTML=`<button class="alt" id="b">← Topic</button> <span class="note">${i+1} / ${d.signs.length}</span>
   <div class="panel"><div class="big">${s.e}</div><div class="word">${s.w}</div>
   <div id="rv" style="text-align:center;margin:14px 0"><button class="alt" id="show">Try signing it, then reveal</button></div>
   <div id="ans" style="display:none"><p class="desc">${s.d}</p><p>${link(s)}</p>
@@ -177,7 +173,7 @@ function match(n){
   stop();
   const sg=shuffle(DAYS[n-1].signs).slice(0,6);
   let sel=null,left=sg.length,tries=0;
-  app.innerHTML=`<button class="alt" id="b">← Day ${n}</button><h2>🧩 Match the sign to its description</h2><div class="m"><div id="L"></div><div id="R"></div></div><p id="msg" class="note"></p>`;
+  app.innerHTML=`<button class="alt" id="b">← Topic</button><h2>🧩 Match the sign to its description</h2><div class="m"><div id="L"></div><div id="R"></div></div><p id="msg" class="note"></p>`;
   $("#b").onclick=()=>dayMenu(n);
   const mk=(box,arr,fn)=>arr.forEach(s=>{const b=document.createElement("button");b.style.cssText="display:block;width:100%;margin:6px 0";b.innerHTML=fn(s);b.dataset.w=s.w;box.append(b)});
   mk($("#L"),shuffle(sg),s=>`${s.e} <b>${s.w}</b>`);
@@ -223,7 +219,7 @@ function quiz(pool,o){
   function end(){
     const pct=Math.round(score/qs.length*100),pass=pct>=80,secs=Math.round((Date.now()-t0)/1000);
     let msg="";
-    if(pass&&o.day){if((S.done[o.day]||0)<pct)S.done[o.day]=pct;bump(20+score*2);msg=o.day===7?"🏆 You finished the 7 days!":"Day "+o.day+" complete!"}
+    if(pass&&o.day){if((S.done[o.day]||0)<pct)S.done[o.day]=pct;bump(20+score*2);msg="Topic complete: "+DAYS[o.day-1].t+"!"}
     else if(o.day)bump(score);else bump(score*2);
     save();
     app.innerHTML=`<div class="panel" style="text-align:center"><div class="big">${pass?'🎉':'💪'}</div><h2>${score} / ${qs.length} (${pct}%)</h2>
@@ -236,26 +232,14 @@ function quiz(pool,o){
 
 // ---------- REVIEW ----------
 function review(){
-  const u=unlockedDay(),pool=ALL.filter(s=>s.day<=Math.min(u,6)&&S.done[s.day]!==undefined||(s.day<=u&&(S.miss[s.w]||0)>0));
-  const base=pool.length>=4?pool:ALL.filter(s=>s.day<=Math.min(u,6));
+  const pool=ALL.filter(s=>S.done[s.day]!==undefined||(S.miss[s.w]||0)>0);
+  const base=pool.length>=4?pool:ALL;
   // weight signs you've missed
   const w=base.flatMap(s=>Array(1+(S.miss[s.w]||0)).fill(s));
   const uniq=[...new Set(shuffle(w))];
   quiz(uniq.length>=4?uniq:ALL,{count:10});
 }
 
-// ---------- DAY 7 ----------
-function final(){
-  const ready=[1,2,3,4,5,6].every(d=>S.done[d]);
-  app.innerHTML=`<button class="alt" id="b">← Back</button>
-  <h2>🏆 Day 7: Final challenge</h2>
-  <div class="panel"><p>15 questions drawn from every sign you've learned. Score 80% or more to earn your BSL Week badge.</p>
-  ${ready?'':`<p class="note">You haven't passed all of days 1 to 6 yet. You can still try, but revisit those days first for the best chance.</p>`}
-  ${S.done[7]?`<p>🏅 You already passed this with ${S.done[7]}%.</p>`:''}</div>
-  <div class="row"><button class="go" id="go">Start final challenge</button></div>
-  <p class="note">Next steps: practise with a Deaf tutor, a local BSL class, or the free BSL Signbank. A week gives you a start, not fluency.</p>`;
-  $("#b").onclick=home;$("#go").onclick=()=>quiz(ALL,{day:7,count:15});
-}
 home();
 </script>
 </body>
