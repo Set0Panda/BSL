@@ -3,8 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14172b">
+<meta name="theme-color" content="#12152a">
 <title>Learn BSL</title>
+<meta name="description" content="Learn British Sign Language with real sign videos, quizzes and a speed round.">
+<!-- Link previews (WhatsApp, Messages, Telegram, Slack...). Preview images must be absolute URLs. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn BSL">
+<meta property="og:title" content="Learn BSL">
+<meta property="og:description" content="Watch a sign, try it, then test your memory. Real BSL videos, quizzes and a speed round.">
+<meta property="og:url" content="https://set0panda.github.io/BSL/">
+<meta property="og:image" content="https://set0panda.github.io/BSL/icons/icon-512.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Learn BSL">
+<meta name="twitter:image" content="https://set0panda.github.io/BSL/icons/icon-512.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<!-- iOS / iPadOS home-screen app -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Learn BSL">
 <style>
 :root{--bg:#12152a;--card:#1d2342;--card2:#2a3158;--ink:#f4f5ff;--mute:#a7acd1;--acc:#ffcc3d;--good:#3ddc97;--bad:#ff6b6b;--blue:#5b8cff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -59,6 +80,31 @@ a{color:var(--acc)}
 </head>
 <body>
 <div id="app"></div>
+<button id="upd" class="go" hidden style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:10;box-shadow:0 6px 20px #0008">New version ready: tap to update</button>
+<script>
+// ---------- Play counts (for the developer) ----------
+// Anonymous counts sent to GoatCounter (goatcounter.com): no cookies, nothing about the player.
+// Only from the live site, so local tests are never counted. Off while STATS_SITE is empty;
+// set it to your GoatCounter code (the "xyz" of xyz.goatcounter.com).
+(() => {
+  const STATS_SITE = '';
+  const LIVE_HOST = 'set0panda.github.io';
+  // Your own devices: open the game once with #nostats on the address and that browser stops
+  // counting (#stats turns it back on).
+  try {
+    if (location.hash === '#nostats') { localStorage.setItem('bslNoStats', '1'); history.replaceState(null, '', location.pathname + location.search); alert('Learn BSL: play counts are off on this device.'); }
+    else if (location.hash === '#stats') { localStorage.removeItem('bslNoStats'); history.replaceState(null, '', location.pathname + location.search); alert('Learn BSL: play counts are on again on this device.'); }
+  } catch {}
+  if (!STATS_SITE || location.hostname !== LIVE_HOST) return;
+  try { if (localStorage.getItem('bslNoStats') === '1') return; } catch {}
+  try {
+    const q = new URLSearchParams({ p: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true ? '/app' : '/', t: 'Learn BSL', e: 'false',
+      s: [screen.width, screen.height, window.devicePixelRatio || 1].join(','), rnd: Math.random().toString(36).slice(2) });
+    if (document.referrer) q.set('r', document.referrer);
+    new Image().src = 'https://' + STATS_SITE + '.goatcounter.com/count?' + q;
+  } catch {}
+})();
+</script>
 <script>
 // ===================== DATA =====================
 // [word, emoji, how-it's-made description, signbsl.com slug]
@@ -185,7 +231,21 @@ function home(){
   $("#rev").onclick=review;$("#spd").onclick=speed;$("#all").onclick=()=>quiz(ALL,{count:15});
   $("#snd").onclick=()=>{S.mute=!S.mute;save();$("#snd").textContent=S.mute?"🔇":"🔊";if(!S.mute)sOK()};
   $("#reset").onclick=()=>{if(confirm("Reset everything?")){store.del(KEY);location.reload()}};
+  $("#upd").hidden=!updPending;
 }
+// ---------- Offline support + install ----------
+let updPending=false;
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+  }).catch(()=>{}));
+  const had=!!navigator.serviceWorker.controller,t0=Date.now();
+  // A new version took over while the app was left open: offer the reload on the home screen only, never mid-quiz.
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&Date.now()-t0>15000){updPending=true;if($("#reset"))$("#upd").hidden=false}});
+  $("#upd").onclick=()=>location.reload();
+}
+// Ask the browser to keep the saved progress (otherwise Android can clear it when tidying storage).
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const g=b.dataset.go;if(g==="home")home();else topic(+g)}});
 
 // ===================== TOPIC MENU =====================
