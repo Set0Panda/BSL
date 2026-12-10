@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BSL in 7 Days</title>
+<style>
+:root{--bg:#14172b;--card:#1f2440;--card2:#2a3158;--ink:#f4f5ff;--mute:#a7acd1;--acc:#ffcc3d;--good:#3ddc97;--bad:#ff6b6b;--blue:#5b8cff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#2b3270,var(--bg));color:var(--ink);font:17px/1.45 system-ui,Segoe UI,sans-serif;min-height:100vh}
+#app{max-width:720px;margin:0 auto;padding:18px}
+h1{margin:.2em 0;font-size:1.9rem}h2{margin:.3em 0}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.pill{background:var(--card);border-radius:99px;padding:6px 14px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
+.day{background:var(--card);border-radius:16px;padding:14px;cursor:pointer;border:2px solid transparent;min-height:110px;transition:.15s}
+.day:hover:not(.locked){transform:translateY(-3px);border-color:var(--acc)}
+.day.locked{opacity:.45;cursor:default}.day.done{border-color:var(--good)}
+.day b{font-size:1.1rem}.day small{color:var(--mute);display:block}
+button{font:inherit;color:var(--ink);background:var(--blue);border:0;border-radius:12px;padding:11px 18px;cursor:pointer;font-weight:600}
+button:hover{filter:brightness(1.15)}button.alt{background:var(--card2)}button.go{background:var(--good);color:#06281a}
+button.link{background:none;color:var(--mute);padding:4px;text-decoration:underline;font-weight:400}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.panel{background:var(--card);border-radius:18px;padding:20px;margin:14px 0}
+.big{font-size:4rem;text-align:center}
+.word{font-size:2rem;font-weight:800;text-align:center}
+.desc{font-size:1.15rem}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);margin:8px 0;padding:14px}
+.opt.right{background:var(--good);color:#06281a}.opt.wrong{background:var(--bad);color:#2b0505}
+.bar{height:10px;background:var(--card2);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:.3s}
+.note{color:var(--mute);font-size:.9rem}
+.m{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.m button{background:var(--card2);text-align:left;font-weight:500;font-size:.95rem}
+.m button.sel{outline:3px solid var(--acc)}.m button.ok{background:var(--good);color:#06281a;visibility:visible;opacity:.5;pointer-events:none}
+video{width:100%;border-radius:14px;transform:scaleX(-1);background:#000;margin-top:10px}
+a{color:var(--acc)}
+.shake{animation:s .3s}@keyframes s{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ---------- CURRICULUM ----------
+// Descriptions are plain-English summaries. BSL varies by region, so every sign links to a video to confirm.
+const DAYS=[
+{t:"Greetings & manners",e:"👋",signs:[
+ ["Hello","👋","Open flat hand beside the head, then wave it out and away.","hello"],
+ ["Goodbye","🚪","Wave the open hand, fingers folding down and up.","goodbye"],
+ ["Please","🙏","Flat hand rubs a small circle on the chest.","please"],
+ ["Thank you","🤝","Fingertips of a flat hand touch the chin, then move forward and down.","thank-you"],
+ ["Sorry","😔","Fist rubs a circle on the chest, with a sorry face.","sorry"],
+ ["Yes","✅","Fist moves up and down like a nodding head.","yes"],
+ ["No","❌","Index and middle fingers snap shut against the thumb, like a beak.","no"],
+ ["Name","🏷️","Index and middle fingers tap the side of the forehead.","name"]]},
+{t:"Feelings & basics",e:"😊",signs:[
+ ["Good","👍","Thumb up.","good"],
+ ["Bad","👎","Thumb down.","bad"],
+ ["Happy","😊","Flat hands brush upward on the chest, one after the other.","happy"],
+ ["Sad","😢","Open hand pulled down in front of the face, with a sad expression.","sad"],
+ ["Tired","😴","Hands on the chest slump downward, shoulders sagging.","tired"],
+ ["Help","🆘","One hand lifts the other from underneath, like giving a boost.","help"],
+ ["Understand","💡","Index finger flicks up near the forehead.","understand"],
+ ["Love","❤️","Hands crossed over the heart.","love"]]},
+{t:"Fingerspelling vowels & Deaf culture",e:"🔤",signs:[
+ ["Letter A","🅰️","BSL fingerspelling is two-handed. Hold your left hand open, palm in. Touch the THUMB tip with your right index finger.","a"],
+ ["Letter E","🔤","Touch the INDEX fingertip of the open left hand with your right index finger.","e"],
+ ["Letter I","🔤","Touch the MIDDLE fingertip of the open left hand with your right index finger.","i"],
+ ["Letter O","⭕","Touch the RING fingertip of the open left hand with your right index finger.","o"],
+ ["Letter U","🔤","Touch the LITTLE fingertip of the open left hand with your right index finger.","u"],
+ ["Deaf","🦻","Index finger touches the ear, then the mouth.","deaf"],
+ ["Hearing","👂","Index finger moves in small circles or taps at the mouth.","hearing"],
+ ["Sign","🤟","Index fingers circle around each other in front of you.","sign"]]},
+{t:"Food & drink",e:"🍵",signs:[
+ ["Eat","🍽️","Bunched fingertips tap the mouth.","eat"],
+ ["Drink","🥤","Hand shaped like holding a cup tilts toward the mouth.","drink"],
+ ["Water","💧","W-hand (three fingers) taps the chin.","water"],
+ ["Tea","🍵","Little finger side stirring or a cup shape near the mouth.","tea"],
+ ["Milk","🥛","Fist squeezes open and closed, like milking.","milk"],
+ ["Food","🍕","Bunched fingertips tap the mouth repeatedly.","food"]]},
+{t:"Numbers & time",e:"🔢",signs:[
+ ["One","1️⃣","Index finger up.","one"],
+ ["Two","2️⃣","Index and middle fingers up.","two"],
+ ["Three","3️⃣","Index, middle and ring fingers up.","three"],
+ ["Four","4️⃣","Four fingers up, thumb tucked.","four"],
+ ["Five","5️⃣","Whole hand open, fingers spread.","five"],
+ ["Now","⏰","Both flat hands, palms up, drop down sharply.","now"],
+ ["Wait","⏳","Fingers wiggle with palm facing out.","wait"]]},
+{t:"People & places",e:"🏠",signs:[
+ ["Home","🏠","Fingertips of both hands meet to make a roof.","home"],
+ ["Friend","🧑‍🤝‍🧑","Hooked index fingers lock together and swap.","friend"],
+ ["Phone","📱","Thumb and little finger held to the ear.","telephone"],
+ ["Work","💼","Fists tap against each other at the wrists.","work"],
+ ["Money","💷","Thumb rubs against the fingertips.","money"],
+ ["Toilet","🚽","The letter T shaken in front of you.","toilet"]]},
+];
+DAYS.forEach((d,i)=>d.signs=d.signs.map(s=>({w:s[0],e:s[1],d:s[2],u:s[3],day:i+1})));
+const ALL=DAYS.flatMap(d=>d.signs);
+
+// ---------- STATE ----------
+// All games live on the same origin (set0panda.github.io), so storage is shared. Keep a unique, game-specific key and never clear()/touch other keys.
+const KEY="bslWeekSave";
+let store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let S=JSON.parse(store.get(KEY)||"null")||{start:Date.now(),xp:0,streak:0,last:"",done:{},miss:{}};
+const save=()=>store.set(KEY,JSON.stringify(S));
+const today=()=>new Date().toDateString();
+const unlockedDay=()=>S.cheat?7:Math.min(7,Math.floor((new Date().setHours(0,0,0,0)-new Date(S.start).setHours(0,0,0,0))/864e5)+1);
+function bump(xp){
+  S.xp+=xp;
+  if(S.last!==today()){
+    const y=new Date(Date.now()-864e5).toDateString();
+    S.streak=S.last===y?S.streak+1:1;S.last=today();
+  }
+  save();
+}
+const $=s=>document.querySelector(s),app=$("#app");
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const link=s=>`<a target="_blank" rel="noopener" href="https://www.signbsl.com/sign/${s.u}">Watch the video ↗</a>`;
+const stop=()=>{if(window._cam){window._cam.getTracks().forEach(t=>t.stop());window._cam=null}};
+
+// ---------- HOME ----------
+function home(){
+  stop();
+  const u=unlockedDay(),nDone=Object.keys(S.done).length;
+  app.innerHTML=`
+  <div class="top"><h1>🤟 BSL in 7 Days</h1><div><span class="pill">🔥 ${S.streak}</span> <span class="pill">⭐ ${S.xp} XP</span></div></div>
+  <p class="note">One new theme per day. Learn it, quiz it, match it, then pass the quiz (80%+) to finish the day. Day 7 is the final challenge.</p>
+  <div class="bar"><i style="width:${nDone/7*100}%"></i></div>
+  <div class="grid">${DAYS.map((d,i)=>{const n=i+1,lock=n>u;
+    return `<div class="day ${lock?'locked':''} ${S.done[n]?'done':''}" data-d="${n}">
+    <div style="font-size:1.8rem">${lock?'🔒':S.done[n]?'✅':d.e}</div><b>Day ${n}</b><small>${i==6?'Final challenge':d.t}</small>
+    ${lock?`<small>Unlocks day ${n}</small>`:''}</div>`}).join("")}
+  <div class="day ${u<7?'locked':''} ${S.done[7]?'done':''}" data-d="7"><div style="font-size:1.8rem">${u<7?'🔒':S.done[7]?'✅':'🏆'}</div><b>Day 7</b><small>Final challenge</small>${u<7?'<small>Unlocks day 7</small>':''}</div></div>
+  <div class="row"><button class="go" id="rev">🔁 Daily review</button></div>
+  <p class="note">Signs are described in words and linked to a real video. Always check the video, because BSL varies by region and descriptions can't replace seeing the sign.</p>
+  <button class="link" id="cheat">Unlock all days</button> <button class="link" id="reset">Reset progress</button>`;
+  app.querySelectorAll(".day:not(.locked)").forEach(el=>el.onclick=()=>dayMenu(+el.dataset.d));
+  $("#rev").onclick=review;
+  $("#cheat").onclick=()=>{S.cheat=true;save();home()};
+  $("#reset").onclick=()=>{if(confirm("Reset everything?")){store.del(KEY);location.reload()}};
+}
+
+// ---------- DAY MENU ----------
+function dayMenu(n){
+  stop();
+  if(n===7)return final();
+  const d=DAYS[n-1];
+  app.innerHTML=`<button class="alt" id="b">← Back</button>
+  <h2>${d.e} Day ${n}: ${d.t}</h2>
+  <p class="note">${d.signs.length} signs. ${S.done[n]?'Best quiz: '+S.done[n]+'%':'Not finished yet.'}</p>
+  <div class="row" style="flex-direction:column">
+   <button id="l">📖 1. Learn the signs</button>
+   <button id="m">🧩 2. Match-up</button>
+   <button class="go" id="q">🎯 3. Quiz (pass at 80%)</button></div>`;
+  $("#b").onclick=home;$("#l").onclick=()=>learn(n,0);$("#m").onclick=()=>match(n);
+  $("#q").onclick=()=>quiz(d.signs,{day:n,count:Math.min(10,d.signs.length+2)});
+}
+
+// ---------- LEARN ----------
+function learn(n,i){
+  stop();
+  const d=DAYS[n-1],s=d.signs[i];
+  app.innerHTML=`<button class="alt" id="b">← Day ${n}</button> <span class="note">${i+1} / ${d.signs.length}</span>
+  <div class="panel"><div class="big">${s.e}</div><div class="word">${s.w}</div>
+  <div id="rv" style="text-align:center;margin:14px 0"><button class="alt" id="show">Try signing it, then reveal</button></div>
+  <div id="ans" style="display:none"><p class="desc">${s.d}</p><p>${link(s)}</p>
+  <button class="alt" id="cam">📷 Mirror myself</button><video id="v" autoplay muted playsinline hidden></video></div></div>
+  <div class="row"><button class="alt" id="p" ${i?'':'disabled'}>← Prev</button><button id="n">${i<d.signs.length-1?'Next →':'Go to match-up 🧩'}</button></div>`;
+  $("#b").onclick=()=>dayMenu(n);
+  $("#show").onclick=()=>{$("#rv").style.display="none";$("#ans").style.display="block";bump(1)};
+  $("#cam").onclick=async()=>{try{window._cam=await navigator.mediaDevices.getUserMedia({video:true});const v=$("#v");v.srcObject=window._cam;v.hidden=false}catch(e){alert("Camera not available.")}};
+  $("#p").onclick=()=>learn(n,i-1);
+  $("#n").onclick=()=>i<d.signs.length-1?learn(n,i+1):match(n);
+}
+
+// ---------- MATCH ----------
+function match(n){
+  stop();
+  const sg=shuffle(DAYS[n-1].signs).slice(0,6);
+  let sel=null,left=sg.length,tries=0;
+  app.innerHTML=`<button class="alt" id="b">← Day ${n}</button><h2>🧩 Match the sign to its description</h2><div class="m"><div id="L"></div><div id="R"></div></div><p id="msg" class="note"></p>`;
+  $("#b").onclick=()=>dayMenu(n);
+  const mk=(box,arr,fn)=>arr.forEach(s=>{const b=document.createElement("button");b.style.cssText="display:block;width:100%;margin:6px 0";b.innerHTML=fn(s);b.dataset.w=s.w;box.append(b)});
+  mk($("#L"),shuffle(sg),s=>`${s.e} <b>${s.w}</b>`);
+  mk($("#R"),shuffle(sg),s=>s.d);
+  app.querySelectorAll(".m button").forEach(b=>b.onclick=()=>{
+    if(!sel){sel=b;b.classList.add("sel");return}
+    if(sel===b){b.classList.remove("sel");sel=null;return}
+    if(sel.parentElement===b.parentElement){sel.classList.remove("sel");sel=b;b.classList.add("sel");return}
+    if(sel.dataset.w===b.dataset.w){sel.classList.remove("sel");sel.classList.add("ok");b.classList.add("ok");left--;sel=null;
+      if(left===0){const xp=Math.max(5,15-tries*2);bump(xp);$("#msg").innerHTML=`🎉 Done! +${xp} XP. <button id="q">Take the quiz →</button>`;$("#q").onclick=()=>quiz(DAYS[n-1].signs,{day:n,count:Math.min(10,DAYS[n-1].signs.length+2)})}}
+    else{tries++;S.miss[sel.dataset.w]=(S.miss[sel.dataset.w]||0)+1;S.miss[b.dataset.w]=(S.miss[b.dataset.w]||0)+1;save();
+      [sel,b].forEach(x=>{x.classList.add("shake");setTimeout(()=>x.classList.remove("shake"),300)});sel.classList.remove("sel");sel=null}
+  });
+}
+
+// ---------- QUIZ ----------
+function quiz(pool,o){
+  stop();
+  const qs=[];
+  while(qs.length<o.count)shuffle(pool).forEach(s=>{if(qs.length<o.count)qs.push(s)});
+  let i=0,score=0,t0=Date.now();
+  const next=()=>{
+    if(i>=qs.length)return end();
+    const s=qs[i],rev=Math.random()<.5;
+    const others=shuffle(ALL.filter(x=>x.w!==s.w&&(x.day===s.day||Math.random()<.3))).slice(0,3);
+    const opts=shuffle([s,...others]);
+    app.innerHTML=`<div class="top"><button class="alt" id="b">✕ Quit</button><span class="note">Question ${i+1} / ${qs.length}</span></div>
+    <div class="bar"><i style="width:${i/qs.length*100}%"></i></div>
+    <div class="panel">${rev?`<div class="big">${s.e}</div><div class="word">${s.w}</div><p class="note" style="text-align:center">Which description is this sign?</p>`
+      :`<p class="note">Which sign is this?</p><p class="desc">${s.d}</p>`}</div>
+    <div id="o">${opts.map(x=>`<button class="opt" data-w="${x.w}">${rev?x.d:x.e+' '+x.w}</button>`).join("")}</div><div id="fb"></div>`;
+    $("#b").onclick=home;
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      const ok=b.dataset.w===s.w;
+      app.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.w===s.w)x.classList.add("right")});
+      if(ok){score++}else{b.classList.add("wrong");S.miss[s.w]=(S.miss[s.w]||0)+1}
+      if(ok&&S.miss[s.w])S.miss[s.w]=Math.max(0,S.miss[s.w]-1);
+      save();
+      $("#fb").innerHTML=`<p>${ok?'✅ Correct!':'❌ Not quite.'} <b>${s.w}</b>: ${s.d} ${link(s)}</p><button id="nx">${i<qs.length-1?'Next →':'Finish'}</button>`;
+      $("#nx").onclick=()=>{i++;next()};
+    });
+  };
+  function end(){
+    const pct=Math.round(score/qs.length*100),pass=pct>=80,secs=Math.round((Date.now()-t0)/1000);
+    let msg="";
+    if(pass&&o.day){if((S.done[o.day]||0)<pct)S.done[o.day]=pct;bump(20+score*2);msg=o.day===7?"🏆 You finished the 7 days!":"Day "+o.day+" complete!"}
+    else if(o.day)bump(score);else bump(score*2);
+    save();
+    app.innerHTML=`<div class="panel" style="text-align:center"><div class="big">${pass?'🎉':'💪'}</div><h2>${score} / ${qs.length} (${pct}%)</h2>
+    <p>${pass?msg:'You need 80% to pass this one. Look at the signs again and retry.'}</p><p class="note">${secs}s</p>
+    <div class="row" style="justify-content:center"><button id="again">Try again</button><button class="alt" id="h">Home</button></div></div>`;
+    $("#again").onclick=()=>quiz(pool,o);$("#h").onclick=home;
+  }
+  next();
+}
+
+// ---------- REVIEW ----------
+function review(){
+  const u=unlockedDay(),pool=ALL.filter(s=>s.day<=Math.min(u,6)&&S.done[s.day]!==undefined||(s.day<=u&&(S.miss[s.w]||0)>0));
+  const base=pool.length>=4?pool:ALL.filter(s=>s.day<=Math.min(u,6));
+  // weight signs you've missed
+  const w=base.flatMap(s=>Array(1+(S.miss[s.w]||0)).fill(s));
+  const uniq=[...new Set(shuffle(w))];
+  quiz(uniq.length>=4?uniq:ALL,{count:10});
+}
+
+// ---------- DAY 7 ----------
+function final(){
+  const ready=[1,2,3,4,5,6].every(d=>S.done[d]);
+  app.innerHTML=`<button class="alt" id="b">← Back</button>
+  <h2>🏆 Day 7: Final challenge</h2>
+  <div class="panel"><p>15 questions drawn from every sign you've learned. Score 80% or more to earn your BSL Week badge.</p>
+  ${ready?'':`<p class="note">You haven't passed all of days 1 to 6 yet. You can still try, but revisit those days first for the best chance.</p>`}
+  ${S.done[7]?`<p>🏅 You already passed this with ${S.done[7]}%.</p>`:''}</div>
+  <div class="row"><button class="go" id="go">Start final challenge</button></div>
+  <p class="note">Next steps: practise with a Deaf tutor, a local BSL class, or the free BSL Signbank. A week gives you a start, not fluency.</p>`;
+  $("#b").onclick=home;$("#go").onclick=()=>quiz(ALL,{day:7,count:15});
+}
+home();
+</script>
+</body>
+</html>
