@@ -221,7 +221,7 @@ function home(){
   <div class="top"><h1>🤟 Learn BSL</h1><div><span class="pill">🔥 ${S.streak}</span> <span class="pill">Lv ${level()}</span> <span class="pill">⭐ ${S.xp}</span> <button class="alt" id="snd" aria-label="Sound" style="padding:5px 10px">${S.mute?"🔇":"🔊"}</button></div></div>
   <p class="note">Watch the sign, try it yourself, then test your memory. ${learned} / ${ALL.length} signs learned · ${nDone} / ${TOPICS.length} topics passed.</p>
   <div class="bar"><i style="width:${learned/ALL.length*100}%"></i></div>
-  <div class="row"><button class="go" id="rev">🔁 Smart review</button><button class="hot" id="spd">⚡ Speed round</button><button id="all">🎲 Quiz me on everything</button></div>
+  <div class="row"><button class="go" id="rev">🔁 Smart review</button><button class="hot" id="spd">⚡ Speed round</button><button id="all">🎲 Quiz me on everything</button><button class="alt" id="res">📚 Keep learning</button></div>
   <div class="grid">${TOPICS.map((d,i)=>{const n=i+1;return `<div class="tile ${S.done[n]?"done":""}" data-topic="${n}" tabindex="0" role="button">
     <div class="em">${S.done[n]?"✅":d.e}</div><b>${d.t}</b><small>${d.signs.length} signs${S.done[n]?" · best "+S.done[n]+"%":""}</small>
     <div class="mini"><i style="width:${mastery(n)*100}%"></i></div></div>`}).join("")}</div>
@@ -230,7 +230,7 @@ function home(){
   <p class="credit">Sign videos from BSL SignStation, shown via <a target="_blank" rel="noopener" href="https://www.signbsl.com">signbsl.com</a>. BSL varies by region; for real fluency, join a local class or learn from a Deaf tutor.</p>
   <button class="link" id="reset">Reset progress</button>`);
   app.querySelectorAll(".tile").forEach(el=>{el.onclick=()=>topic(+el.dataset.topic);el.onkeydown=e=>{if(e.key==="Enter")el.click()}});
-  $("#rev").onclick=review;$("#spd").onclick=speed;$("#all").onclick=()=>quiz(ALL,{count:15});
+  $("#res").onclick=resources;$("#rev").onclick=review;$("#spd").onclick=speed;$("#all").onclick=()=>quiz(ALL,{count:15});
   $("#snd").onclick=()=>{S.mute=!S.mute;save();$("#snd").textContent=S.mute?"🔇":"🔊";if(!S.mute)sOK()};
   $("#reset").onclick=()=>{if(confirm("Reset everything?")){store.del(KEY);location.reload()}};
   $("#upd").hidden=!updPending;
@@ -252,12 +252,40 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b){const g=b.dataset.go;if(g==="home")home();else topic(+g)}});
 
+// ===================== RESOURCES =====================
+// Links only; nothing is copied. Taken from the National Deaf Children's Society's BSL resources page.
+const RES=[
+ ["Fingerspelling",[
+  ["Right-handed BSL alphabet (video)","https://youtu.be/7A-lmtaOqDo","NDCS"],
+  ["Left-handed BSL alphabet (video)","https://youtu.be/pkBMAPCw8RE","NDCS"],
+  ["Fingerspelling poster and postcards","https://ndcs-bookshop.myshopify.com/collections/deaf-awareness-resources","NDCS shop"]]],
+ ["Videos from deaf BSL tutors",[
+  ["Signs for feelings and emotions","https://www.youtube.com/playlist?list=PLibdbQXeyr2391ZrCVtAhRfaaHkNg5npr","NDCS"],
+  ["Family sign language: England","https://www.youtube.com/watch?v=-L7-P7dpmdM&list=PLibdbQXeyr21BhpGLcDPzTWdSc195Gowr","NDCS"],
+  ["Family sign language: Scotland","https://www.youtube.com/watch?v=-L7-P7dpmdM&list=PLibdbQXeyr2268ZSzOPKUbG5PH1s6zpBc","NDCS"],
+  ["Family sign language: Wales","https://www.youtube.com/watch?v=-L7-P7dpmdM&list=PLibdbQXeyr21F-3Xlt9VGA-_0V_iOhQZp","NDCS"],
+  ["Family sign language: Northern Ireland","https://www.youtube.com/watch?v=ebYJ9nStimU&list=PLibdbQXeyr23b3Q6uYQlTpszkNyyCEvzG","NDCS"],
+  ["Children's stories in BSL","https://www.itv.com/watch/signed-stories/1a9806","ITV Signed Stories"]]],
+ ["Dictionaries and glossaries",[
+  ["BSL SignBank (regional variants, colours, numbers, places)","https://bslsignbank.ucl.ac.uk/","UCL"],
+  ["British Sign Language Dictionary","https://www.signbsl.com/","signbsl.com"],
+  ["Specialist vocabulary: science, maths, computing","https://www.ssc.education.ed.ac.uk/BSL/","Scottish Sensory Centre"],
+  ["Health vocabulary video library","https://signhealth.org.uk/health-video-library/","SignHealth"]]]
+];
+function resources(){
+  show(`${backBtn("home","← Home")}<h2>📚 Keep learning</h2>
+  <p class="note">Free BSL resources from other organisations, opened in a new tab. Many were found on the National Deaf Children's Society's <a target="_blank" rel="noopener" href="https://www.ndcs.org.uk/advice-support/language-and-communication/sign-language/british-sign-language-bsl-videos-and-resources">BSL videos and resources</a> page. BSL differs by region, so the dictionaries show several variants of a sign.</p>
+  ${RES.map(([h,l])=>`<div class="panel"><b>${h}</b>${l.map(([t,u,w])=>`<p style="margin:.5em 0"><a target="_blank" rel="noopener" href="${u}">${t} ↗</a> <span class="note">${w}</span></p>`).join("")}</div>`).join("")}
+  <p class="note">The best next step is a local BSL class or a Deaf tutor.</p>`);
+}
+
 // ===================== TOPIC MENU =====================
 function topic(n){
   const d=TOPICS[n-1];
   show(`${backBtn("home","← All topics")}
   <h2>${d.e} ${d.t}</h2>
   <p class="note">${d.signs.length} signs · ${S.done[n]?"best quiz "+S.done[n]+"%":"quiz not passed yet"}</p>
+  ${n===3?`<p class="note">Want the whole alphabet? <a target="_blank" rel="noopener" href="https://youtu.be/7A-lmtaOqDo">Watch the right-handed BSL alphabet ↗</a> (NDCS)</p>`:""}
   <div class="row" style="flex-direction:column">
    <button id="l">📖 1. Watch &amp; learn</button>
    <button id="m">🧩 2. Match-up</button>
