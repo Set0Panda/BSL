@@ -2,7 +2,7 @@
   "name": "Learn BSL",
   "short_name": "Learn BSL",
   "description": "Learn British Sign Language with real sign videos, quizzes and a speed round.",
-  "id": "./",
+  "id": "/BSL/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
